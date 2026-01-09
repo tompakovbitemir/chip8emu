@@ -1,0 +1,48 @@
+#pragma once
+
+#include <stdio.h>
+
+#include "bitya_utils.h"
+
+#define CHIP8_MEM_SIZE 4096
+#define CHIP8_GFX_MEM_SIZE 2048 // 1-bit pixels, 64x32
+
+/* The CHIP-8 itself.
+
+   The system memory map:
+   0x000-0x1FF - Chip 8 interpreter (contains font set in emu)
+   0x050-0x0A0 - Used for the built in 4x5 pixel font set (0-F). I think this
+                 should be reduced to 0x050-0x078 with byte packing to allow
+                 more memory for chip 8 interpreter, although this may not be
+                 needed and will only increase complexity of code :)
+   0x200-0xFFF - Program ROM and work RAM
+*/
+
+typedef struct {
+  /* There are 35 opcodes, two bytes long each */
+  u16 opcode;
+  u8 memory[CHIP8_MEM_SIZE];
+  /* 16 registers V0 through VE, the 16th being the carry flag*/
+  u8 V[16];
+  /* Index register and program counter */
+  u16 I;
+  u16 pc;
+  /* 2048 pixels in a 64x32 screen */
+  u8 gfx[64 * 32 / 8];
+
+  u8 delay_timer;
+  u8 sound_timer;
+
+  u16 stack[16];
+  u8 sp;
+
+  u8 key[16];
+} Chip8Ctx;
+
+#define C8C Chip8Ctx
+void chip8_init(C8C *ctx);
+u8 chip8_stack_push(C8C *ctx, u16 mem_location);
+u16 chip8_stack_pop(C8C *ctx);
+void chip8_emulate_cycle(C8C *ctx);
+#undef C8C
+
