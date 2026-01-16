@@ -20,7 +20,7 @@ clean:
 	-rm $(BUILD_DIR)/*
 
 run: all
-	LD_LIBRARY_PATH=$(LIB_DIR) $(EXEC_PATH)
+	$(EXEC_PATH) "Keypad Test [Hap, 2006].ch8"
 
 $(EXEC_PATH): $(OBJS)
 	$(CC) $(CC_FLAGS) $(OBJS) -o $@

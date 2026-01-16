@@ -5,16 +5,20 @@
 #include "bitya_utils.h"
 
 #define CHIP8_MEM_SIZE 4096
-#define CHIP8_GFX_MEM_SIZE 2048 // 1-bit pixels, 64x32
+#define CHIP8_GFX_MEM_SIZE 256 // 8 1-bit pixels per byte, 64x32
+#define CHIP8_GFX_TOTAL_PIXELS 2048 // 64x32 screen
 
 /* The CHIP-8 itself.
 
    The system memory map:
-   0x000-0x1FF - Chip 8 interpreter (contains font set in emu)
+   0x000-0x1FF - Chip 8 interpreter (contains font set in emu). May even remove
+                 this as modern machines have more than enough memory to hold
+                 the interpreter separately.
    0x050-0x0A0 - Used for the built in 4x5 pixel font set (0-F). I think this
                  should be reduced to 0x050-0x078 with byte packing to allow
                  more memory for chip 8 interpreter, although this may not be
-                 needed and will only increase complexity of code :)
+                 needed and will only increase complexity of code. Or the packed
+		 bytes could actually contain more data, not only [0-9][A-F]
    0x200-0xFFF - Program ROM and work RAM
 */
 
@@ -44,5 +48,6 @@ void chip8_init(C8C *ctx);
 u8 chip8_stack_push(C8C *ctx, u16 mem_location);
 u16 chip8_stack_pop(C8C *ctx);
 void chip8_emulate_cycle(C8C *ctx);
+EStatus chip8_load_program(C8C *ctx, const char *fpath);
 #undef C8C
 

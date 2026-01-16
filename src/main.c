@@ -10,6 +10,9 @@
 #include "chip8.h"
 
 #define FRAME_TIME_IN_MS 250 // target time
+#define PIXEL_SZ 20
+#define SCR_WIDTH PIXEL_SZ*64
+#define SCR_HEIGHT PIXEL_SZ*32
 
 typedef struct {
   SDL_Window *window;
@@ -25,11 +28,18 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
   }
 
   AppState *as = (AppState *)SDL_calloc(1, sizeof(AppState));
-  as->window = SDL_CreateWindow("CHIP-8 Emulator by bitya", 640, 320, 0);
+  as->window = SDL_CreateWindow("CHIP-8 Emulator by bitya", SCR_WIDTH, SCR_HEIGHT, 0);
   as->renderer = SDL_CreateRenderer(as->window, "opengl");
   as->c8ctx = &(Chip8Ctx){0};
   chip8_init(as->c8ctx);
   as->prev_frame = SDL_GetTicks();
+
+  if (argc > 1) {
+    if (chip8_load_program(as->c8ctx, argv[1]) != OK) {
+      return SDL_APP_FAILURE;
+    }
+  }
+
 
   *appstate = as;
 
@@ -38,12 +48,8 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 
   debug_log("SDL compiled version: %d.%d.%d\n"
 	    "SDL linked version:   %d.%d.%d\n",
-	    SDL_VERSIONNUM_MAJOR(vCompiled),
-            SDL_VERSIONNUM_MINOR(vCompiled),
-	    SDL_VERSIONNUM_MICRO(vCompiled),
-	    SDL_VERSIONNUM_MAJOR(vLinked),
-            SDL_VERSIONNUM_MINOR(vLinked),
-	    SDL_VERSIONNUM_MICRO(vLinked));
+	    SDL_VERSIONNUM_MAJOR(vCompiled), SDL_VERSIONNUM_MINOR(vCompiled), SDL_VERSIONNUM_MICRO(vCompiled),
+	    SDL_VERSIONNUM_MAJOR(vLinked),   SDL_VERSIONNUM_MINOR(vLinked),   SDL_VERSIONNUM_MICRO(vLinked));
 
   return SDL_APP_CONTINUE;
 }
@@ -55,8 +61,8 @@ SDL_AppResult SDL_AppIterate(void *appstate)
   Chip8Ctx *ctx = as->c8ctx;
   const u64 now = SDL_GetTicks();
   SDL_FRect rect = {0};
-  rect.w = 10;
-  rect.h = 10;
+  rect.w = PIXEL_SZ;
+  rect.h = PIXEL_SZ;
   size_t i, j;
 
   while ((now - as->prev_frame) >= FRAME_TIME_IN_MS) {
@@ -74,8 +80,8 @@ SDL_AppResult SDL_AppIterate(void *appstate)
 	// if (ctx->gfx[i*64 + j]) {
 	if ((i % 2 == 0 && j % 2 == 1) ||
 	    (i % 2 == 1 && j % 2 == 0)) { 
-	  rect.x = j*10;
-	  rect.y = i*10;
+	  rect.x = j*PIXEL_SZ;
+	  rect.y = i*PIXEL_SZ;
 	  SDL_RenderFillRect(rend, &rect);
 	}
       }

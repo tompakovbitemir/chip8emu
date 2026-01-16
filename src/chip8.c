@@ -1,7 +1,28 @@
 #include <stdio.h>
+#include <string.h>
 
 #include "bitya_utils.h"
 #include "chip8.h"
+
+// To pack these nicely and use these after that, some macros will be needed
+static u8 fontset[80] = {
+  0xf0, 0x90, 0x90, 0x90, 0xf0, // 0
+  0x20, 0x60, 0x20, 0x20, 0x70, // 1
+  0xf0, 0x10, 0xf0, 0x80, 0xf0, // 2
+  0xf0, 0x10, 0xf0, 0x10, 0xf0, // 3
+  0x90, 0x90, 0xf0, 0x10, 0x10, // 4
+  0xf0, 0x80, 0xf0, 0x10, 0xf0, // 5
+  0xf0, 0x80, 0xf0, 0x90, 0xf0, // 6
+  0xf0, 0x10, 0x20, 0x40, 0x40, // 7
+  0xf0, 0x90, 0xf0, 0x90, 0xf0, // 8
+  0xf0, 0x90, 0xf0, 0x10, 0xf0, // 9
+  0xf0, 0x90, 0xf0, 0x90, 0x90, // A
+  0xe0, 0x90, 0xe0, 0x90, 0xe0, // B
+  0xf0, 0x80, 0x80, 0x80, 0xf0, // C
+  0xe0, 0x90, 0x90, 0x90, 0xe0, // D
+  0xf0, 0x80, 0xf0, 0x80, 0xf0, // E
+  0xf0, 0x80, 0xf0, 0x80, 0x80  // F
+};
 
 void chip8_init(Chip8Ctx *ctx)
 {
@@ -10,13 +31,19 @@ void chip8_init(Chip8Ctx *ctx)
   ctx->I = 0;
   ctx->sp = 0;
 
-  // Clear display
-  // Clear stack
-  // Clear registers
-  // Clear memory
-
+  // Clear display, stack, registers, and memory
+  memset((void*)ctx->gfx, 0, CHIP8_GFX_MEM_SIZE);
+  memset((void*)ctx->stack, 0, 16*sizeof(*ctx->stack));
+  memset((void*)ctx->V, 0, 16*sizeof(*ctx->V));
+  memset((void*)ctx->memory, 0, CHIP8_MEM_SIZE*sizeof(*ctx->memory));
   // Load fontset
-
+  int i;
+  u8 *mem = ctx->memory;
+  for (i = 0; i < 40; ++i) {
+    mem[i] = fontset[i*2] || (fontset[i*2+1] >> 1);
+    debug_log("%x ", mem[i]);
+  }
+  debug_log("\n");
   // Reset timers 
 }
 
@@ -38,8 +65,26 @@ u16 chip8_stack_pop(Chip8Ctx *ctx)
 void chip8_emulate_cycle(Chip8Ctx *ctx)
 {
   // Fetch opcode
+  ctx->opcode = (u16)ctx->memory[ctx->pc] << 8 | ctx->memory[ctx->pc + 1];
   // Decode opcode
-  // Execute opcode
+  switch (ctx->opcode & 0xf000) {
+  default:
+    fprintf(stderr, "Unknown opcode: 0x%x\n", ctx->opcode);
+    break;
+  }
 
   // Update timers
+  if (ctx->delay_timer > 0) --ctx->delay_timer;
+
+  if (ctx->sound_timer > 0) {
+    if (ctx->sound_timer == 1) {
+      printf("BEEP!\n");
+      --ctx->sound_timer;
+    }
+  }
+}
+
+EStatus chip8_load_program(Chip8Ctx *ctx, const char *fpath)
+{
+  return OK;
 }
