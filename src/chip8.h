@@ -23,7 +23,8 @@
 */
 
 typedef struct {
-  /* There are 35 opcodes, two bytes long each */
+  /* There are 35 opcodes, two bytes long each
+     TODO: isn't it basically pc? */
   u16 opcode;
   u8 memory[CHIP8_MEM_SIZE];
   /* 16 registers V0 through VE, the 16th being the carry flag*/
@@ -46,8 +47,8 @@ typedef struct {
 
 #define C8C Chip8Ctx
 void chip8_init(C8C *ctx);
-u8 chip8_stack_push(C8C *ctx, u16 mem_location);
-u16 chip8_stack_pop(C8C *ctx);
+EStatus chip8_stack_push(C8C *ctx, u16 mem_location);
+EStatus chip8_stack_pop(C8C *ctx, u16 *to);
 void chip8_emulate_cycle(C8C *ctx);
 EStatus chip8_load_program(C8C *ctx, const char *fpath);
 #undef C8C
