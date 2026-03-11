@@ -10,7 +10,7 @@
 #include "chip8.h"
 
 #define FRAME_TIME_IN_MS 250 // target time
-#define PIXEL_SZ 20
+#define PIXEL_SZ 15
 #define SCR_WIDTH PIXEL_SZ*64
 #define SCR_HEIGHT PIXEL_SZ*32
 
@@ -78,8 +78,7 @@ SDL_AppResult SDL_AppIterate(void *appstate)
       for (j = 0; j < 64; ++j) {
 	// TODO: put actual condition instead of checking rendering capabilities
 	// if (ctx->gfx[i*64 + j]) {
-	if ((i % 2 == 0 && j % 2 == 1) ||
-	    (i % 2 == 1 && j % 2 == 0)) { 
+	if ((i + j) % 2 == 0) { 
 	  rect.x = j*PIXEL_SZ;
 	  rect.y = i*PIXEL_SZ;
 	  SDL_RenderFillRect(rend, &rect);

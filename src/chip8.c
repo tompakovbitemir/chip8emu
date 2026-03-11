@@ -40,10 +40,8 @@ void chip8_init(Chip8Ctx *ctx)
   int i;
   u8 *mem = ctx->memory;
   for (i = 0; i < 40; ++i) {
-    mem[i] = fontset[i*2] || (fontset[i*2+1] >> 1);
-    debug_log("%x ", mem[i]);
+    mem[i] = fontset[i];
   }
-  debug_log("\n");
   // Reset timers 
 }
 
@@ -86,5 +84,23 @@ void chip8_emulate_cycle(Chip8Ctx *ctx)
 
 EStatus chip8_load_program(Chip8Ctx *ctx, const char *fpath)
 {
+  FILE *program = fopen(fpath, "rb");
+
+  i16 c = 0;
+  u16 *pc = &ctx->pc;
+  u16 i = 1;
+  debug_log("Loading program:\n");
+  for (; fread(&c, 2, 1, program); fread(&c, 2, 1, program)) {
+    ctx->memory[*pc] = c & 0xff;
+    ctx->memory[*pc+1] = c >> 8;
+    debug_log("%02x %02x ", ctx->memory[*pc], ctx->memory[*pc+1]);
+    if (i % 8 == 0) puts("");
+    *pc += 2;
+    i++;
+  }
+  puts("");
+
+  fclose(program);
+  *pc = 0x200;
   return OK;
 }
