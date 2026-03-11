@@ -43,14 +43,6 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 
   *appstate = as;
 
-  const int vCompiled = SDL_VERSION;
-  const int vLinked = SDL_GetVersion();
-
-  debug_log("SDL compiled version: %d.%d.%d\n"
-	    "SDL linked version:   %d.%d.%d\n",
-	    SDL_VERSIONNUM_MAJOR(vCompiled), SDL_VERSIONNUM_MINOR(vCompiled), SDL_VERSIONNUM_MICRO(vCompiled),
-	    SDL_VERSIONNUM_MAJOR(vLinked),   SDL_VERSIONNUM_MINOR(vLinked),   SDL_VERSIONNUM_MICRO(vLinked));
-
   return SDL_APP_CONTINUE;
 }
 
