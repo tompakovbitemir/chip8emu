@@ -40,7 +40,6 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
     }
   }
 
-
   *appstate = as;
 
   return SDL_APP_CONTINUE;
@@ -59,24 +58,24 @@ SDL_AppResult SDL_AppIterate(void *appstate)
 
   while ((now - as->prev_frame) >= FRAME_TIME_IN_MS) {
     // update logic
-    // I'd guess that emulate_cycle() goes in here
+    // I guess that emulate_cycle() goes in here
     as->prev_frame += FRAME_TIME_IN_MS;
   }
-  if (1) { // if draw flag is set then draw screen and reset flag
+  if (ctx->draw_flag) {
     SDL_SetRenderDrawColor(rend, 0, 0, 0, 0xff);
     SDL_RenderClear(rend);
     SDL_SetRenderDrawColor(rend, 0xdd, 0xdd, 0xdd, 0xff);
     for (i = 0; i < 32; ++i) {
       for (j = 0; j < 64; ++j) {
 	// TODO: put actual condition instead of checking rendering capabilities
-	// if (ctx->gfx[i*64 + j]) {
-	if ((i + j) % 2 == 0) { 
+	if (ctx->gfx[i*64 + j]) {
 	  rect.x = j*PIXEL_SZ;
 	  rect.y = i*PIXEL_SZ;
 	  SDL_RenderFillRect(rend, &rect);
 	}
       }
     }
+    ctx->draw_flag = 0;
   }
   SDL_RenderPresent(rend);
   return SDL_APP_CONTINUE;

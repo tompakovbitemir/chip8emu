@@ -104,3 +104,122 @@ EStatus chip8_load_program(Chip8Ctx *ctx, const char *fpath)
   *pc = 0x200;
   return OK;
 }
+
+EStatus chip8_op_0nnn(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_00e0(Chip8Ctx *ctx)
+{
+  u16 i;
+  for (i = 0; i < CHIP8_GFX_MEM_SIZE; ++i) {
+    ctx->gfx[i] = 0;
+  }
+
+  ctx->draw_flag = 1;
+
+  return OK;
+}
+
+EStatus chip8_op_00ee(Chip8Ctx *ctx)
+{
+  u16 result = chip8_stack_pop(ctx);
+  if (result) ctx->pc = result;
+  else fprintf(stderr, "(chip8_op_00ee) Error: stack is empty\n");
+  return OK;
+}
+
+EStatus chip8_op_1nnn(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_2nnn(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_3xnn(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_4xnn(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_5xy0(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_6xnn(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_7xnn(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_8xy0(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_8xy1(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_8xy2(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_8xy3(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_8xy4(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_8xy5(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_8xy6(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_8xy7(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_8xye(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_9xy0(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_annn(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_bnnn(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_cxnn(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_dxyn(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_ex9e(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_exa1(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_fx07(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_fx0a(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_fx15(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_fx18(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_fx1e(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_fx29(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_fx33(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_fx55(Chip8Ctx *ctx)
+{}
+
+EStatus chip8_op_fx65(Chip8Ctx *ctx)
+{}

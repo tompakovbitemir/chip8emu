@@ -33,6 +33,7 @@ typedef struct {
   u16 pc;
   /* 2048 pixels in a 64x32 screen */
   u8 gfx[64 * 32 / 8];
+  u8 draw_flag;
 
   u8 delay_timer;
   u8 sound_timer;
