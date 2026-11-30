@@ -24,7 +24,7 @@ static u8 fontset[80] = {
   0xf0, 0x80, 0xf0, 0x80, 0x80  // F
 };
 
-void chip8_print_ctx(Chip8Ctx *ctx);
+// void chip8_print_ctx(Chip8Ctx *ctx);
 
 void chip8_init(Chip8Ctx *ctx)
 {
@@ -113,7 +113,7 @@ EStatus chip8_load_program(Chip8Ctx *ctx, const char *fpath)
 
   fclose(program);
   *pc = 0x200;
-  chip8_print_ctx(ctx);
+  //  chip8_print_ctx(ctx);
   return OK;
 }
 

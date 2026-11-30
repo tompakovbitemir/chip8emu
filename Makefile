@@ -10,7 +10,7 @@ EXEC_PATH := $(BUILD_DIR)/$(EXEC)
 SRCS := $(shell find $(SRC_DIR) -name '*.c')
 OBJS := $(patsubst $(SRC_DIR)/%.c,$(BUILD_DIR)/%.o,$(SRCS))
 
-CC_FLAGS := -g -DDEBUG -I$(INC_DIR) -L$(LIB_DIR) -lSDL3
+CC_FLAGS := -g -DDEBUG -lSDL3
 
 .PHONY: all clean run
 
