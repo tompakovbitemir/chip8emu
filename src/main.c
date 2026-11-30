@@ -8,7 +8,6 @@
 #define SDL_MAIN_USE_CALLBACKS 1
 #include "SDL3/SDL.h"
 #include "SDL3/SDL_main.h"
-#include "bitya_utils.h"
 #include "chip8.h"
 
 #define FRAME_TIME_IN_MS 250 // target time

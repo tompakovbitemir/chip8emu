@@ -2,7 +2,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "bitya_utils.h"
 #include "chip8.h"
 
 // To pack these nicely and use these after that, some macros will be needed
