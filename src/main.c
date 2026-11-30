@@ -44,7 +44,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 
   *appstate = as;
 
-  srand(time(NULL));
+  srandom(time(NULL));
 
   return SDL_APP_CONTINUE;
 }

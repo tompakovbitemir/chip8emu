@@ -8,7 +8,7 @@
 #define CHIP8_GFX_MEM_SIZE 256 // 8 1-bit pixels per byte, 64x32
 #define CHIP8_GFX_TOTAL_PIXELS 2048 // 64x32 screen
 
-/* The CHIP-8 itself.
+/* The CHIP-8 context struct.
 
    The system memory map:
    0x000-0x1FF - Chip 8 interpreter (contains font set in emu). May even remove
