@@ -24,9 +24,12 @@ static u8 fontset[80] = {
   0xf0, 0x80, 0xf0, 0x80, 0x80  // F
 };
 
-// void chip8_print_ctx(Chip8Ctx *ctx);
+void chip8_print_ctx(Chip8Ctx *ctx)
+{
+  printf("op: %d pc: %d I: %d\n", ctx->opcode, ctx->pc, ctx->I);
+}
 
-void chip8_init(Chip8Ctx *ctx)
+EStatus chip8_init(Chip8Ctx *ctx)
 {
   ctx->pc = 0x200;
   ctx->opcode = 0;
@@ -37,12 +40,11 @@ void chip8_init(Chip8Ctx *ctx)
   memset((void*)ctx->gfx, 0, CHIP8_GFX_MEM_SIZE);
   memset((void*)ctx->stack, 0, 16*sizeof(*ctx->stack));
   memset((void*)ctx->V, 0, 16*sizeof(*ctx->V));
-  memset((void*)ctx->memory, 0, CHIP8_MEM_SIZE*sizeof(*ctx->memory));
+  memset((void*)ctx->mem, 0, CHIP8_MEM_SIZE*sizeof(*ctx->mem));
   // Load fontset
   int i;
-  u8 *mem = ctx->memory;
-  for (i = 0; i < 40; ++i) {
-    mem[i] = fontset[i];
+  for (i = 0x50; i < 0x50 + 40; ++i) {
+    ctx->mem[i] = fontset[i];
   }
   // Reset timers
   ctx->delay_timer = 0;
@@ -51,36 +53,42 @@ void chip8_init(Chip8Ctx *ctx)
 
 EStatus chip8_stack_push(Chip8Ctx *ctx, u16 mem_location)
 {
-  if (ctx->sp >= 15) return FAIL;
+  if (ctx->sp >= 15) debug_return(FAIL);
 
   ctx->stack[ctx->sp++] = mem_location;
-  return OK;
+  debug_return(OK);
 }
 
 EStatus chip8_stack_pop(Chip8Ctx *ctx, u16 *to)
 {
-  if (ctx->sp == 0) return FAIL;
+  if (ctx->sp == 0) debug_return(FAIL, "empty stack");
 
   *to = ctx->stack[ctx->sp--];
-  return OK;
+  debug_return(OK);
 }
 
-void chip8_emulate_cycle(Chip8Ctx *ctx)
+EStatus chip8_cycle(Chip8Ctx *ctx)
 {
   // Fetch opcode
-  ctx->opcode = (u16)ctx->memory[ctx->pc] << 8 | ctx->memory[ctx->pc + 1];
-  // Decode opcode
-  switch (ctx->opcode >> 12) {
+  u16 opcode = (u16)(ctx->mem[ctx->pc] << 8 | ctx->mem[ctx->pc + 1]);
+  u8  n   = opcode & 0xf;
+  u8  nn  = opcode & 0xff;
+  u16 nnn = opcode & 0xfff;
+  u8  x   = (u8)((opcode & 0xf00) >> 8);
+  u8  y   = (u8)((opcode & 0x0f0) >> 4);
+  u16 current_location = ctx->pc;
+  EOpcode op = BAD_OPCODE;
+  ctx->pc += 2;
+
+  switch (opcode >> 12) {
+  case 0x1:
+    op = x1NNN; break;
   default:
     fprintf(stderr, "Unknown opcode: 0x%x\n", ctx->opcode);
+    debug_return(FAIL);
     break;
   }
-
-  // Progress pc if opcode does not jump
-  switch (ctx->opcode >> 12) {
-  default:
-    break;
-  }
+  if (chip8_exec(op) == FAIL) debug_return(FAIL);
 
   // Update timers
   if (ctx->delay_timer > 0) --ctx->delay_timer;
@@ -91,6 +99,12 @@ void chip8_emulate_cycle(Chip8Ctx *ctx)
       --ctx->sound_timer;
     }
   }
+  debug_return(OK);
+}
+
+EStatus chip8_exec(EOpcode op)
+{
+  debug_return(FAIL);
 }
 
 EStatus chip8_load_program(Chip8Ctx *ctx, const char *fpath)
@@ -99,12 +113,12 @@ EStatus chip8_load_program(Chip8Ctx *ctx, const char *fpath)
 
   i16 c = 0;
   u16 *pc = &ctx->pc;
-  u16 i = 1;
   debug_log("Loading program:\n");
-  for (; fread(&c, 2, 1, program); fread(&c, 2, 1, program)) {
-    ctx->memory[*pc] = c & 0xff;
-    ctx->memory[*pc+1] = c >> 8;
-    debug_log("%02x %02x ", ctx->memory[*pc], ctx->memory[*pc+1]);
+  // TODO: load the whole file into a buffer, then memset */
+  for (u16 i = 1; fread(&c, 2, 1, program); fread(&c, 2, 1, program), i++) {
+    ctx->mem[*pc] = c & 0xff;
+    ctx->mem[*pc+1] = c >> 8;
+    debug_log("%02x %02x ", ctx->mem[*pc], ctx->mem[*pc+1]);
     if (i % 8 == 0) puts("");
     *pc += 2;
     i++;
@@ -113,14 +127,14 @@ EStatus chip8_load_program(Chip8Ctx *ctx, const char *fpath)
 
   fclose(program);
   *pc = 0x200;
-  //  chip8_print_ctx(ctx);
-  return OK;
+  debug_return(OK);
 }
 
 /* Execute machine language subroutine at address NNN */
 EStatus chip8_op_0nnn(Chip8Ctx *ctx)
 {
-  return FAIL;
+  
+  debug_return(FAIL);
 }
 
 /* Clear the screen */
@@ -133,7 +147,7 @@ EStatus chip8_op_00e0(Chip8Ctx *ctx)
 
   ctx->draw_flag = 1;
 
-  return OK;
+  debug_return(OK);
 }
 
 /* Return from a subroutine */
@@ -142,9 +156,9 @@ EStatus chip8_op_00ee(Chip8Ctx *ctx)
   u16 result;
   if (chip8_stack_pop(ctx, &result) != OK) {
     fprintf(stderr, "(chip8_op_00ee) Error: stack is empty\n");
-    return FAIL;
+    debug_return(FAIL);
   }
-  return OK;
+  debug_return(OK);
 }
 
 /* Jump to address NNN */
@@ -154,9 +168,9 @@ EStatus chip8_op_1nnn(Chip8Ctx *ctx)
   if (addr > 0xfff) {
     fprintf(stderr,
 	    "(chip8_op_1nnn) FATAL: tried to jump to address 0x%x.\n", addr);
-    return FAIL;
+    debug_return(FAIL);
   }
-  return OK;
+  debug_return(OK);
 }
 
 /* Execute subroutine starting at address NNN */
@@ -164,7 +178,7 @@ EStatus chip8_op_2nnn(Chip8Ctx *ctx)
 {
   if (chip8_stack_push(ctx, ctx->pc) == FAIL) return FAIL;
   ctx->pc = ctx->opcode & 0xfff;
-  return OK;
+  debug_return(OK);
 }
 
 /* Skip the following instruction if the value of register VX equals NN */
@@ -173,7 +187,7 @@ EStatus chip8_op_3xnn(Chip8Ctx *ctx)
   if (ctx->V[ctx->opcode & 0xf00 >> 8] == (ctx->opcode & 0xff)) {
     ctx->pc += 2;
   }
-  return OK;
+  debug_return(OK);
 }
 
 /* Skip the following instruction if the value of register VX is not equal to NN */
@@ -182,7 +196,7 @@ EStatus chip8_op_4xnn(Chip8Ctx *ctx)
   if (ctx->V[ctx->opcode & 0xf00 >> 8] != (ctx->opcode & 0xff)) {
     ctx->pc += 2;
   }
-  return OK;
+  debug_return(OK);
 }
 
 /* Skip the following instruction if the value of register VX is equal to the value of register VY  */
@@ -215,7 +229,7 @@ EStatus chip8_op_8xy0(Chip8Ctx *ctx)
   return OK;
 }
 
-/* Set VX to VX OR VY */
+/* Set VX to VX | VY */
 EStatus chip8_op_8xy1(Chip8Ctx *ctx)
 {
   u8 *x = &ctx->V[ctx->opcode & 0xf00 >> 8];
@@ -225,7 +239,7 @@ EStatus chip8_op_8xy1(Chip8Ctx *ctx)
   return OK;
 }
 
-/* Set VX to VX AND VY */
+/* Set VX to VX & VY */
 EStatus chip8_op_8xy2(Chip8Ctx *ctx)
 {
   u8 *x = &ctx->V[ctx->opcode & 0xf00 >> 8];
@@ -235,7 +249,7 @@ EStatus chip8_op_8xy2(Chip8Ctx *ctx)
   return OK;
 }
 
-/* Set VX to VX XOR VY */
+/* Set VX to VX ^ VY */
 EStatus chip8_op_8xy3(Chip8Ctx *ctx)
 {
   u8 *x = &ctx->V[ctx->opcode & 0xf00 >> 8];
@@ -246,8 +260,7 @@ EStatus chip8_op_8xy3(Chip8Ctx *ctx)
 }
 
 /* Add the value of register VY to register VX
-   Set VF to 01 if a carry occurs
-   Set VF to 00 if a carry does not occur */
+   Set VF to 1 if a carry occurs, to 0 otherwise */
 EStatus chip8_op_8xy4(Chip8Ctx *ctx)
 {
   u8 *x = &ctx->V[ctx->opcode & 0xf00 >> 8];
@@ -265,8 +278,7 @@ EStatus chip8_op_8xy4(Chip8Ctx *ctx)
 }
 
 /* Subtract the value of register VY from register VX
-   Set VF to 00 if a borrow occurs
-   Set VF to 01 if a borrow does not occur */
+   Set VF to 0 if a borrow occurs, to 1 otherwise */
 EStatus chip8_op_8xy5(Chip8Ctx *ctx)
 {
   u8 *x = &ctx->V[ctx->opcode & 0xf00 >> 8];
@@ -333,7 +345,8 @@ EStatus chip8_op_8xye(Chip8Ctx *ctx)
   return OK;
 }
 
-/* Skip the following instruction if the value of register VX is not equal to the value of register VY */
+/* Skip the following instruction if the value of register VX is not equal to
+   the value of register VY */
 EStatus chip8_op_9xy0(Chip8Ctx *ctx)
 {
   u8 *x = &ctx->V[ctx->opcode & 0xf00 >> 8];
@@ -446,7 +459,7 @@ EStatus chip8_op_fx29(Chip8Ctx *ctx)
 EStatus chip8_op_fx33(Chip8Ctx *ctx)
 {
   u8 *x = &ctx->V[ctx->opcode & 0xf00 >> 8];
-  u8 *addr = ctx->memory;
+  u8 *addr = ctx->mem;
   addr[ctx->I] = *x / 100;
   addr[ctx->I+1] = *x / 10 % 10;
   addr[ctx->I+2] = *x % 100;
@@ -458,7 +471,7 @@ EStatus chip8_op_fx33(Chip8Ctx *ctx)
 EStatus chip8_op_fx55(Chip8Ctx *ctx)
 {
   u8 xi = ctx->opcode & 0xf00 >> 8;
-  u8 *addr = ctx->memory;
+  u8 *addr = ctx->mem;
   u16 *I = &ctx->I;
 
   for (u8 i = 0; i < xi; ++i) {
@@ -474,7 +487,7 @@ EStatus chip8_op_fx55(Chip8Ctx *ctx)
 EStatus chip8_op_fx65(Chip8Ctx *ctx)
 {
   u8 xi = ctx->opcode & 0xf00 >> 8;
-  u8 *addr = ctx->memory;
+  u8 *addr = ctx->mem;
   u16 *I = &ctx->I;
 
   for (u8 i = 0; i < xi; ++i) {

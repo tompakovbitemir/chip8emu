@@ -3,16 +3,27 @@
 #include <stdio.h>
 #include <stdint.h>
 
+#define eprintf(...) fprintf(stderr, __VA_ARGS__)
+
 #ifdef DEBUG
 #define debug_log(...) printf(__VA_ARGS__)
-#else
-#define debug_log(...)
-#endif
-
+#define debug_err(...) eprintf(__VA_ARGS__)
+#define debug_return(x, err...)						\
+  do {									\
+    if ((x) == FAIL) {							\
+      eprintf("(!!) %s : %s @ line %d. " err "\n", __FILE__, __func__, __LINE__); \
+    }									\
+    return (x);								\
+  } while(0)
 typedef enum Status {
   OK,
   FAIL,
 } EStatus;
+#else
+#define debug_log(...)
+#define debug_return(x)
+#define EStatus void
+#endif
 
 // Long live explicit type sizes!
 typedef int8_t i8;
@@ -49,7 +60,7 @@ typedef struct Chip8Ctx {
   /* There are 35 opcodes, two bytes long each
      TODO: isn't it basically pc? */
   u16 opcode;
-  u8 memory[CHIP8_MEM_SIZE];
+  u8 mem[CHIP8_MEM_SIZE];
   /* 16 registers V0 through VE, the 16th being the carry flag*/
   u8 V[16];
   /* Index register and program counter */
@@ -72,14 +83,16 @@ typedef enum Opcodes {
   x00E0, x00EE, x1NNN, x2NNN, x3XNN, x4XNN, x5XY0, x6XNN, x7XNN, x8XY0, x8XY1,
   x8XY2, x8XY3, x8XY4, x8XY5, x8XY6, x8XY7, x8XYE, x9XY0, xANNN, xBNNN, xCXNN,
   xDXYN, xEX9E, xEXA1, xFX07, xFX0A, xFX15, xFX18, xFX1E, xFX29, xFX33, xFX55,
-  xFX65
-} EOpcodes;
+  xFX65, BAD_OPCODE
+} EOpcode;
 
 #define C8C Chip8Ctx
-void chip8_init(C8C *ctx);
+void chip8_print_ctx(C8C *ctx);
+EStatus chip8_init(C8C *ctx);
 EStatus chip8_stack_push(C8C *ctx, u16 mem_location);
 EStatus chip8_stack_pop(C8C *ctx, u16 *to);
-void chip8_cycle(C8C *ctx);
+EStatus chip8_cycle(C8C *ctx);
+EStatus chip8_exec(EOpcode op);
 EStatus chip8_load_program(C8C *ctx, const char *fpath);
 #undef C8C
 
