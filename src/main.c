@@ -57,8 +57,6 @@ int main(i32 argc, u8 **argv)
   rect.h = PIXEL_SZ;
   size_t i, j;
 
-  SDL_SetRenderDrawColor(rend, 0, 0, 0, 0xff);
-  SDL_RenderClear(rend);
   while (!as->quit) {
     while (SDL_PollEvent(&as->e)) {
       switch (as->e.type) {
@@ -89,7 +87,7 @@ int main(i32 argc, u8 **argv)
       }
       ctx->draw_flag = 0;
     }
-    SDL_RenderPresent(rend);
+  SDL_RenderPresent(rend);
   }
 
   if (as != NULL) {
