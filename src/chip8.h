@@ -79,20 +79,13 @@ typedef struct Chip8Ctx {
   u8 key[16];
 } Chip8Ctx;
 
-typedef enum Opcodes {
-  x00E0, x00EE, x1NNN, x2NNN, x3XNN, x4XNN, x5XY0, x6XNN, x7XNN, x8XY0, x8XY1,
-  x8XY2, x8XY3, x8XY4, x8XY5, x8XY6, x8XY7, x8XYE, x9XY0, xANNN, xBNNN, xCXNN,
-  xDXYN, xEX9E, xEXA1, xFX07, xFX0A, xFX15, xFX18, xFX1E, xFX29, xFX33, xFX55,
-  xFX65, BAD_OPCODE
-} EOpcode;
-
 #define C8C Chip8Ctx
 void chip8_print_ctx(C8C *ctx);
 EStatus chip8_init(C8C *ctx);
 EStatus chip8_stack_push(C8C *ctx, u16 mem_location);
 EStatus chip8_stack_pop(C8C *ctx, u16 *to);
 EStatus chip8_cycle(C8C *ctx);
-EStatus chip8_exec(EOpcode op);
+EStatus chip8_exec(C8C *ctx);
 EStatus chip8_load_program(C8C *ctx, const char *fpath);
 #undef C8C
 

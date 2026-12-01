@@ -51,7 +51,7 @@ int main(i32 argc, u8 **argv)
   SDL_Renderer *rend = (SDL_Renderer *) as->renderer;
   Chip8Ctx *ctx = as->c8ctx;
   chip8_print_ctx(as->c8ctx);
-  const u64 now = SDL_GetTicks();
+  u64 now = SDL_GetTicks();
   SDL_FRect rect = {0};
   rect.w = PIXEL_SZ;
   rect.h = PIXEL_SZ;
@@ -68,6 +68,7 @@ int main(i32 argc, u8 **argv)
 	}
       }
     }
+    now = SDL_GetTicks();
     while ((now - as->prev_frame) >= FRAME_TIME_MS) {
       chip8_cycle(ctx);
       as->prev_frame += FRAME_TIME_MS;
