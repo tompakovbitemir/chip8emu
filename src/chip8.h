@@ -8,21 +8,9 @@
 #ifdef DEBUG
 #define debug_log(...) printf(__VA_ARGS__)
 #define debug_err(...) eprintf(__VA_ARGS__)
-#define debug_return(x, err...)						\
-  do {									\
-    if ((x) == FAIL) {							\
-      eprintf("(!!) %s : %s @ line %d. " err "\n", __FILE__, __func__, __LINE__); \
-    }									\
-    return (x);								\
-  } while(0)
-typedef enum Status {
-  OK,
-  FAIL,
-} EStatus;
 #else
 #define debug_log(...)
-#define debug_return(x)
-#define EStatus void
+#define debug_err(...)
 #endif
 
 // Long live explicit type sizes!
@@ -81,11 +69,11 @@ typedef struct Chip8Ctx {
 
 #define C8C Chip8Ctx
 void chip8_print_ctx(C8C *ctx);
-EStatus chip8_init(C8C *ctx);
-EStatus chip8_stack_push(C8C *ctx, u16 mem_location);
-EStatus chip8_stack_pop(C8C *ctx, u16 *to);
-EStatus chip8_cycle(C8C *ctx);
-EStatus chip8_exec(C8C *ctx);
-EStatus chip8_load_program(C8C *ctx, const char *fpath);
+void chip8_init(C8C *ctx);
+void chip8_stack_push(C8C *ctx, u16 mem_location);
+void chip8_stack_pop(C8C *ctx, u16 *to);
+void chip8_cycle(C8C *ctx);
+void chip8_exec(C8C *ctx);
+void chip8_load_program(C8C *ctx, const char *fpath);
 #undef C8C
 

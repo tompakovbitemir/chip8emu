@@ -9,7 +9,7 @@
 #include "SDL3/SDL_main.h"
 #include "chip8.h"
 
-#define FRAME_TIME_MS 1000./60. // target time
+#define FRAME_TIME_MS 1000/60 // target time
 #define PIXEL_SZ 15
 #define SCR_WIDTH PIXEL_SZ*64
 #define SCR_HEIGHT PIXEL_SZ*32
@@ -23,11 +23,12 @@ typedef struct {
   SDL_Event e;
 } AppState;
 
-int main(i32 argc, u8 **argv)
+int main(int argc, char **argv)
 {
   // INIT
   if (!SDL_Init(SDL_INIT_VIDEO)) {
-    return SDL_APP_FAILURE;
+    eprintf("couldn't init SDL\n");
+    return 1;
   }
 
   AppState *as = (AppState *)SDL_calloc(1, sizeof(AppState));
@@ -40,15 +41,14 @@ int main(i32 argc, u8 **argv)
   as->prev_frame = SDL_GetTicks();
 
   if (argc > 1) {
-    if (chip8_load_program(as->c8ctx, argv[1]) != OK) {
-      eprintf("Couldn't load program\n");
-      return 1;
-    }
+    chip8_load_program(as->c8ctx, argv[1]);
   }
 
   srandom(time(NULL));
 
   SDL_Renderer *rend = (SDL_Renderer *) as->renderer;
+  SDL_SetRenderDrawColor(rend, 0, 0, 0, 0xff);
+  SDL_RenderPresent(rend);
   Chip8Ctx *ctx = as->c8ctx;
   chip8_print_ctx(as->c8ctx);
   u64 now = SDL_GetTicks();
@@ -73,7 +73,7 @@ int main(i32 argc, u8 **argv)
       chip8_cycle(ctx);
       as->prev_frame += FRAME_TIME_MS;
     }
-    if (ctx->draw_flag) {
+    //    if (ctx->draw_flag) {
       SDL_SetRenderDrawColor(rend, 0, 0, 0, 0xff);
       SDL_RenderClear(rend);
       SDL_SetRenderDrawColor(rend, 0xdd, 0xdd, 0xdd, 0xff);
@@ -86,9 +86,9 @@ int main(i32 argc, u8 **argv)
 	  }
 	}
       }
+      SDL_RenderPresent(rend);
       ctx->draw_flag = 0;
-    }
-  SDL_RenderPresent(rend);
+      //}
   }
 
   if (as != NULL) {

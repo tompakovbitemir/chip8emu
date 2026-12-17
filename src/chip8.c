@@ -29,7 +29,7 @@ void chip8_print_ctx(Chip8Ctx *ctx)
   printf("op: %d pc: %d I: %d\n", ctx->opcode, ctx->pc, ctx->I);
 }
 
-EStatus chip8_init(Chip8Ctx *ctx)
+void chip8_init(Chip8Ctx *ctx)
 {
   ctx->pc = 0x200;
   ctx->opcode = 0;
@@ -43,7 +43,7 @@ EStatus chip8_init(Chip8Ctx *ctx)
   memset((void*)ctx->mem, 0, CHIP8_MEM_SIZE*sizeof(*ctx->mem));
   // Load fontset
   int i;
-  for (i = 0x50; i < 0x50 + 40; ++i) {
+  for (i = 0x50; i < 0x50 + 80; ++i) {
     ctx->mem[i] = fontset[i];
   }
   // Reset timers
@@ -51,25 +51,29 @@ EStatus chip8_init(Chip8Ctx *ctx)
   ctx->sound_timer = 0;
 }
 
-EStatus chip8_stack_push(Chip8Ctx *ctx, u16 mem_location)
+void chip8_stack_push(Chip8Ctx *ctx, u16 mem_location)
 {
-  if (ctx->sp >= 15) debug_return(FAIL, "stack overflow");
+  if (ctx->sp >= 15) {
+    eprintf("stack overflow\n");
+    return;
+  }
 
   ctx->stack[ctx->sp++] = mem_location;
-  debug_return(OK);
 }
 
-EStatus chip8_stack_pop(Chip8Ctx *ctx, u16 *to)
+void chip8_stack_pop(Chip8Ctx *ctx, u16 *to)
 {
-  if (ctx->sp == 0) debug_return(FAIL, "empty stack");
+  if (ctx->sp == 0) {
+    eprintf("stack underflow\n");
+    return;
+  }
 
   *to = ctx->stack[ctx->sp--];
-  debug_return(OK);
 }
 
-EStatus chip8_cycle(Chip8Ctx *ctx)
+void chip8_cycle(Chip8Ctx *ctx)
 {
-  if (chip8_exec(ctx) == FAIL) debug_return(FAIL);
+  chip8_exec(ctx);
 
   // Update timers
   if (ctx->delay_timer > 0) --ctx->delay_timer;
@@ -80,10 +84,9 @@ EStatus chip8_cycle(Chip8Ctx *ctx)
       --ctx->sound_timer;
     }
   }
-  debug_return(OK);
 }
 
-EStatus chip8_exec(Chip8Ctx* ctx)
+void chip8_exec(Chip8Ctx* ctx)
 {
   u16 op = ctx->opcode = (u16)(ctx->mem[ctx->pc] << 8 | ctx->mem[ctx->pc + 1]);
   u8  n                = op & 0xf;
@@ -111,14 +114,14 @@ EStatus chip8_exec(Chip8Ctx* ctx)
       *draw_flag = 1;
     }
     if (op == 0x00ee) {
-      if (chip8_stack_pop(ctx, &ctx->pc) == FAIL) debug_return(FAIL, "stack error");
+      chip8_stack_pop(ctx, &ctx->pc);
     }
     break;
   case 0x1:
     *pc = nnn;
     break;
   case 0x2:
-    if (chip8_stack_push(ctx, current_location) == FAIL) debug_return(FAIL, "stack error");
+    chip8_stack_push(ctx, current_location);
     *pc = nnn;
     break;
   case 0x3:
@@ -130,7 +133,7 @@ EStatus chip8_exec(Chip8Ctx* ctx)
   case 0x5:
     if ((op & 0x0) == op) {
       if (V[x] == V[y]) pc += 2;
-    } else debug_return(FAIL, "unknown opcode");
+    } else eprintf("unknown opcode\n");
     break;
   case 0x6:
     V[x] = nn;
@@ -183,10 +186,10 @@ EStatus chip8_exec(Chip8Ctx* ctx)
     }
     break;
   case 0x9:
-    if (op & 0x0 == op) {
+    if ((op & 0x0) == op) {
       if (V[x] != V[y]) *pc += 2;
     }
-    else debug_return(FAIL, "unknown opcode");
+    else eprintf("unknown opcode\n");
     break;
   case 0xa:
     *I = nnn;
@@ -200,10 +203,10 @@ EStatus chip8_exec(Chip8Ctx* ctx)
   case 0xd: //TODO
     break;
   case 0xe:
-    if (op & 0xff == 0x9e) {
+    if ((op & 0xff) == 0x9e) {
       if (key[x]) *pc += 2;
     }
-    else if (op & 0xff == 0xa1) {
+    else if ((op & 0xff) == 0xa1) {
       if (!key[x]) *pc += 2;
     }
     break;
@@ -241,13 +244,11 @@ EStatus chip8_exec(Chip8Ctx* ctx)
     break;
   default:
     fprintf(stderr, "Unknown opcode: 0x%x\n", op);
-    debug_return(FAIL);
     break;
   }
-  debug_return(OK);
 }
 
-EStatus chip8_load_program(Chip8Ctx *ctx, const char *fpath)
+void chip8_load_program(Chip8Ctx *ctx, const char *fpath)
 {
   FILE *program = fopen(fpath, "rb");
 
@@ -255,17 +256,16 @@ EStatus chip8_load_program(Chip8Ctx *ctx, const char *fpath)
   u16 *pc = &ctx->pc;
   debug_log("Loading program:\n");
   // TODO: load the whole file into a buffer, then memset */
-  for (u16 i = 1; fread(&c, 2, 1, program); fread(&c, 2, 1, program), i++) {
+  for (u16 i = 1; fread(&c, 2, 1, program); i++) {
     ctx->mem[*pc] = c & 0xff;
     ctx->mem[*pc+1] = c >> 8;
     debug_log("%02x %02x ", ctx->mem[*pc], ctx->mem[*pc+1]);
-    if (i % 8 == 0) puts("");
+    if (i % 8 == 0) debug_log("\n");
     *pc += 2;
     i++;
   }
-  puts("");
+  debug_log("\n");
 
   fclose(program);
   *pc = 0x200;
-  debug_return(OK);
 }

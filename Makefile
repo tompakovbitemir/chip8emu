@@ -18,7 +18,7 @@ clean:
 	-rm $(BUILD_DIR)/*
 
 run: all
-	$(EXEC_PATH) "Keypad Test [Hap, 2006].ch8"
+	$(EXEC_PATH) $(ARGS)
 
 release: CC_FLAGS += -O2
 release: all
